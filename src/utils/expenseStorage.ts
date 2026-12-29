@@ -14,6 +14,13 @@ function isExpense(value: unknown): value is Expense {
     return false
   }
   if (!('category' in value) || !('date' in value)) return false
+  if (
+    'accountId' in value &&
+    value.accountId !== null &&
+    (typeof value.accountId !== 'string' || value.accountId.length === 0)
+  ) {
+    return false
+  }
 
   return (
     typeof value.id === 'string' &&

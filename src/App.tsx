@@ -5,6 +5,13 @@ import { ExpenseFilters } from './components/ExpenseFilters'
 import { ExpenseList } from './components/ExpenseList'
 import { ExpenseSummary } from './components/ExpenseSummary'
 import type { CategoryFilter } from './components/ExpenseFilters'
+import { AccountCard } from './components/AccountCard'
+import { CASH_ACCOUNT_ID } from './types/account'
+import type { Account } from './types/account'
+import {
+  loadAccounts,
+  saveAccounts,
+} from './utils/accountStorage'
 import { loadExpenses, saveExpenses } from './utils/expenseStorage'
 import './App.css'
 
@@ -20,14 +27,27 @@ function getCurrentMonth() {
 }
 
 function App() {
-  const [initialStorage] = useState(loadExpenses)
-  const [expenses, setExpenses] = useState<Expense[]>(initialStorage.expenses)
+  const [initialStorage] = useState(() => ({
+    expenses: loadExpenses(),
+    accounts: loadAccounts(),
+  }))
+  const [expenses, setExpenses] = useState<Expense[]>(
+    initialStorage.expenses.expenses,
+  )
+  const [accounts, setAccounts] = useState<Account[]>(
+    initialStorage.accounts.accounts,
+  )
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null)
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonth)
   const [selectedCategory, setSelectedCategory] =
     useState<CategoryFilter>('all')
-  const [storageError, setStorageError] = useState<string | null>(
-    initialStorage.error,
+  const [selectedAccountId, setSelectedAccountId] =
+    useState(CASH_ACCOUNT_ID)
+  const [expenseStorageError, setExpenseStorageError] = useState<string | null>(
+    initialStorage.expenses.error,
+  )
+  const [accountStorageError, setAccountStorageError] = useState<string | null>(
+    initialStorage.accounts.error,
   )
 
   const monthFormatter = new Intl.DateTimeFormat('en-PH', {
@@ -56,27 +76,170 @@ function App() {
     return matchesMonth && matchesCategory
   })
 
-  function commitExpenses(nextExpenses: Expense[]) {
+  function commitAccounts(nextAccounts: Account[]) {
+    setAccounts(nextAccounts)
+    setAccountStorageError(saveAccounts(nextAccounts))
+  }
+
+  function commitLedger(
+    nextExpenses: Expense[],
+    nextAccounts: Account[],
+  ) {
     setExpenses(nextExpenses)
-    setStorageError(saveExpenses(nextExpenses))
+    setAccounts(nextAccounts)
+    setExpenseStorageError(saveExpenses(nextExpenses))
+    setAccountStorageError(saveAccounts(nextAccounts))
+  }
+
+  function adjustBalance(
+    currentAccounts: Account[],
+    accountId: string | null | undefined,
+    amount: number,
+  ) {
+    if (!accountId) return currentAccounts
+
+    return currentAccounts.map((account) =>
+      account.id === accountId
+        ? { ...account, balance: account.balance + amount }
+        : account,
+    )
+  }
+
+  function handleAddBank(name: string) {
+    const trimmedName = name.trim()
+    if (!trimmedName) return 'Enter a bank account name.'
+
+    const normalizedName = trimmedName.toLocaleLowerCase()
+    if (
+      accounts.some(
+        (account) =>
+          account.name.trim().toLocaleLowerCase() === normalizedName,
+      )
+    ) {
+      return 'An account with this name already exists.'
+    }
+
+    const newAccount: Account = {
+      id: crypto.randomUUID(),
+      name: trimmedName,
+      balance: 0,
+    }
+    commitAccounts([...accounts, newAccount])
+    setSelectedAccountId(newAccount.id)
+    return null
+  }
+
+  function handleRenameBank(accountId: string, name: string) {
+    if (accountId === CASH_ACCOUNT_ID) return 'Cash cannot be renamed.'
+
+    const trimmedName = name.trim()
+    if (!trimmedName) return 'Enter a bank account name.'
+
+    const normalizedName = trimmedName.toLocaleLowerCase()
+    if (
+      accounts.some(
+        (account) =>
+          account.id !== accountId &&
+          account.name.trim().toLocaleLowerCase() === normalizedName,
+      )
+    ) {
+      return 'An account with this name already exists.'
+    }
+
+    if (!accounts.some((account) => account.id === accountId)) {
+      return 'The selected bank account could not be found.'
+    }
+
+    commitAccounts(
+      accounts.map((account) =>
+        account.id === accountId ? { ...account, name: trimmedName } : account,
+      ),
+    )
+    return null
+  }
+
+  function handleDeleteBank(accountId: string) {
+    if (accountId === CASH_ACCOUNT_ID) return 'Cash cannot be deleted.'
+    if (!accounts.some((account) => account.id === accountId)) {
+      return 'The selected bank account could not be found.'
+    }
+
+    const nextAccounts = accounts.filter(
+      (account) => account.id !== accountId,
+    )
+    const nextExpenses = expenses.map((expense) =>
+      expense.accountId === accountId
+        ? { ...expense, accountId: null }
+        : expense,
+    )
+
+    commitLedger(nextExpenses, nextAccounts)
+    setSelectedAccountId(CASH_ACCOUNT_ID)
+    setEditingExpense((currentExpense) =>
+      currentExpense?.accountId === accountId
+        ? { ...currentExpense, accountId: null }
+        : currentExpense,
+    )
+    return null
+  }
+
+  function handleAddFunds(amount: number) {
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return 'Enter an amount greater than zero.'
+    }
+
+    if (!accounts.some((account) => account.id === selectedAccountId)) {
+      return 'Select a valid account before adding money.'
+    }
+
+    commitAccounts(
+      accounts.map((account) =>
+        account.id === selectedAccountId
+          ? { ...account, balance: account.balance + amount }
+          : account,
+      ),
+    )
+    return null
   }
 
   function handleSave(expense: Expense) {
-    const alreadyExists = expenses.some(
+    const previousExpense = expenses.find(
       (currentExpense) => currentExpense.id === expense.id,
     )
-    const nextExpenses = alreadyExists
+    const nextExpenses = previousExpense
       ? expenses.map((currentExpense) =>
           currentExpense.id === expense.id ? expense : currentExpense,
         )
       : [expense, ...expenses]
 
-    commitExpenses(nextExpenses)
+    let nextAccounts = accounts
+    if (previousExpense?.accountId) {
+      nextAccounts = adjustBalance(
+        nextAccounts,
+        previousExpense.accountId,
+        previousExpense.amount,
+      )
+    }
+    nextAccounts = adjustBalance(
+      nextAccounts,
+      expense.accountId,
+      -expense.amount,
+    )
+
+    commitLedger(nextExpenses, nextAccounts)
     setEditingExpense(null)
   }
 
   function handleDelete(id: string) {
-    commitExpenses(expenses.filter((expense) => expense.id !== id))
+    const deletedExpense = expenses.find((expense) => expense.id === id)
+    const nextAccounts = deletedExpense?.accountId
+      ? adjustBalance(accounts, deletedExpense.accountId, deletedExpense.amount)
+      : accounts
+
+    commitLedger(
+      expenses.filter((expense) => expense.id !== id),
+      nextAccounts,
+    )
 
     if (editingExpense?.id === id) {
       setEditingExpense(null)
@@ -95,21 +258,34 @@ function App() {
         </div>
       </header>
 
-      {storageError && (
+      {(expenseStorageError || accountStorageError) && (
         <p className="storage-warning" role="alert">
-          Local storage warning: {storageError} Changes may not survive a
-          refresh.
+          Local storage warning:{' '}
+          {[expenseStorageError, accountStorageError]
+            .filter((error): error is string => error !== null)
+            .join(' ')}{' '}
+          Changes may not survive a refresh.
         </p>
       )}
 
       <main className="app-layout">
         <ExpenseForm
           key={editingExpense?.id ?? 'new'}
+          accounts={accounts}
           expenseToEdit={editingExpense}
           onSave={handleSave}
           onCancel={() => setEditingExpense(null)}
         />
         <div className="results-column">
+          <AccountCard
+            accounts={accounts}
+            selectedAccountId={selectedAccountId}
+            onAccountChange={setSelectedAccountId}
+            onAddBank={handleAddBank}
+            onRenameBank={handleRenameBank}
+            onDeleteBank={handleDeleteBank}
+            onAddFunds={handleAddFunds}
+          />
           <ExpenseFilters
             months={monthOptions}
             selectedMonth={selectedMonth}

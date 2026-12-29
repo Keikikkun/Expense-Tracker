@@ -82,6 +82,138 @@
   padding: 20px 24px;
 }
 
+.account-panel {
+  padding: 20px 24px;
+}
+
+.account-panel h2 {
+  margin: 0;
+  color: #26372e;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.account-heading {
+  margin-bottom: 14px;
+}
+
+.account-field {
+  display: grid;
+  gap: 6px;
+  color: #47574d;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.account-field select,
+.account-field input {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid #dce4de;
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: #fff;
+  color: #26372e;
+  font: inherit;
+  font-size: 13px;
+}
+
+.account-field select:focus,
+.account-field input:focus {
+  border-color: #3d8b61;
+  outline: 3px solid rgb(61 139 97 / 13%);
+}
+
+.account-balance {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  border-radius: 10px;
+  padding: 13px 15px;
+  background: #edf5ef;
+  color: #53665a;
+  font-size: 13px;
+}
+
+.account-balance strong {
+  color: #26734d;
+  font-size: 22px;
+  letter-spacing: -0.3px;
+}
+
+.account-fund-form {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.account-fund-form .account-field {
+  flex: 1;
+}
+
+.account-fund-form .button {
+  flex-shrink: 0;
+}
+
+.account-management-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 13px;
+}
+
+.account-add-bank,
+.account-rename-bank,
+.account-delete-bank {
+  border: 0;
+  padding: 3px 0;
+  background: transparent;
+  color: #26734d;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.account-delete-bank {
+  color: #ad4b46;
+}
+
+.account-add-bank:focus-visible,
+.account-rename-bank:focus-visible,
+.account-delete-bank:focus-visible {
+  outline: 3px solid rgb(61 139 97 / 25%);
+  outline-offset: 3px;
+}
+
+.bank-form {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  margin-top: 12px;
+  border-top: 1px solid #edf0ed;
+  padding-top: 12px;
+}
+
+.bank-form .account-field {
+  flex: 1;
+}
+
+.account-error {
+  margin: 10px 0 0;
+  color: #ad4b46;
+  font-size: 12px;
+}
+
+.account-success {
+  margin: 10px 0 0;
+  color: #26734d;
+  font-size: 12px;
+}
+
 .filters-panel h2 {
   margin: 0;
   color: #26372e;
@@ -372,7 +504,8 @@
   .form-panel,
   .list-panel,
   .filters-panel,
-  .summary-panel {
+  .summary-panel,
+  .account-panel {
     padding: 20px;
   }
 }
@@ -389,5 +522,11 @@
   .filter-fields,
   .category-summary-list {
     grid-template-columns: 1fr;
+  }
+
+  .account-fund-form,
+  .bank-form {
+    align-items: stretch;
+    flex-direction: column;
   }
 }

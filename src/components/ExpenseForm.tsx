@@ -1,15 +1,19 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { CASH_ACCOUNT_ID } from '../types/account'
+import type { Account } from '../types/account'
 import { EXPENSE_CATEGORIES } from '../types/expense'
 import type { Expense, ExpenseCategory } from '../types/expense'
 
 type ExpenseFormProps = {
+  accounts: Account[]
   expenseToEdit: Expense | null
   onSave: (expense: Expense) => void
   onCancel: () => void
 }
 
 export function ExpenseForm({
+  accounts,
   expenseToEdit,
   onSave,
   onCancel,
@@ -24,6 +28,14 @@ export function ExpenseForm({
     expenseToEdit?.category ?? EXPENSE_CATEGORIES[0],
   )
   const [date, setDate] = useState(expenseToEdit?.date ?? '')
+  const [accountId, setAccountId] = useState(
+    expenseToEdit?.accountId ?? CASH_ACCOUNT_ID,
+  )
+  const selectedAccountId = accounts.some(
+    (account) => account.id === accountId,
+  )
+    ? accountId
+    : CASH_ACCOUNT_ID
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -34,6 +46,7 @@ export function ExpenseForm({
       amount: Number(amount),
       category,
       date,
+      accountId: selectedAccountId,
     })
   }
 
@@ -102,6 +115,25 @@ export function ExpenseForm({
             onChange={(event) => setDate(event.target.value)}
             required
           />
+        </label>
+
+        <label>
+          Payment account
+          <select
+            value={selectedAccountId}
+            onChange={(event) => {
+              const selectedAccount = accounts.find(
+                (account) => account.id === event.target.value,
+              )
+              if (selectedAccount) setAccountId(selectedAccount.id)
+            }}
+          >
+            {accounts.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.name}
+              </option>
+            ))}
+          </select>
         </label>
 
         <div className="form-actions">

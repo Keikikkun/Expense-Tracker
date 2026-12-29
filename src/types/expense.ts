@@ -17,4 +17,5 @@ export type Expense = {
   amount: number
   category: ExpenseCategory
   date: string
+  accountId?: string | null
 }

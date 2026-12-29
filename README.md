@@ -2,8 +2,8 @@
 
 A small, responsive expense tracker for recording daily spending. It supports
 adding, editing, and deleting expenses; filtering by month and category; and
-viewing overall and per-category totals. Expenses are saved in the browser so
-they remain after a refresh.
+viewing overall and per-category totals. It also tracks Cash and named bank
+accounts, with balances saved in the browser so they remain after a refresh.
 
 ## Technology and languages
 
@@ -14,12 +14,13 @@ they remain after a refresh.
 | Markup | JSX in `.tsx` files and HTML | Describes the interface rendered by React. |
 | Styling | CSS | Controls layout, colors, and responsive behavior. |
 | Development/build tool | Vite | Runs the local development server and builds the app for production. |
-| Data storage | Browser `localStorage` | Saves expense data in this browser; there is no remote database. |
+| Data storage | Browser `localStorage` | Saves expenses and account balances in this browser; there is no remote database. |
 
 The browser runs the JavaScript generated from the TypeScript source. React is
 the front-end framework. **This project does not have a back end**: it has no
-server, API, account system, or cloud database. Data saved in localStorage is
-specific to this browser and browser profile.
+server, API, user login, or cloud database. Cash and bank accounts are local
+app data, not online user accounts. Data saved in localStorage is specific to
+this browser and browser profile.
 
 ## How the app is organized
 
@@ -59,10 +60,16 @@ Expense Tracker/
   contains the month and category selectors.
 - [`src/components/ExpenseSummary.tsx`](./src/components/ExpenseSummary.tsx)
   calculates overall spending and totals for categories with expenses.
+- [`src/components/AccountCard.tsx`](./src/components/AccountCard.tsx) selects
+  an account, displays its balance, adds money, and creates named bank accounts.
 - [`src/types/expense.ts`](./src/types/expense.ts) defines the `Expense` shape
   and the fixed starter categories.
+- [`src/types/account.ts`](./src/types/account.ts) defines an account and the
+  fixed Cash account ID.
 - [`src/utils/expenseStorage.ts`](./src/utils/expenseStorage.ts) reads and
   writes expenses in localStorage and checks loaded data.
+- [`src/utils/accountStorage.ts`](./src/utils/accountStorage.ts) reads and
+  writes account names and balances in a separate localStorage entry.
 - [`src/utils/formatCurrency.ts`](./src/utils/formatCurrency.ts) formats
   amounts as Philippine pesos (PHP).
 - [`src/App.css`](./src/App.css) styles the app layout and components.
@@ -73,6 +80,32 @@ Expense Tracker/
 There are **no back-end files** in this project. The app runs in the browser.
 `src/utils/expenseStorage.ts` uses the browser's localStorage API; despite the
 name, it is not a server-side storage service.
+
+## Accounts and expense balances
+
+- Cash is created automatically, starts at zero, and is the default payment
+  account. Cash cannot be renamed or deleted.
+- Use the Account dropdown to choose which account to view or add money to.
+- Select **Add bank**, enter a name, and choose **Create bank** to add a bank
+  account. Names are trimmed; blank names and case-insensitive duplicates are
+  rejected.
+- Select a bank, choose **Rename bank**, enter the new name, and choose
+  **Save name**. Bank names must remain unique. Cash has no rename control.
+- Select a bank and choose **Delete bank** to remove it. The app asks for
+  confirmation first. If confirmed, its remaining balance is discarded, its
+  past expenses stay in history as unlinked records, and a success message is
+  shown. Cash has no delete control.
+- Adding money increases the balance of the selected account. The amount must
+  be greater than zero.
+- Each new expense has a payment-account selector, defaulting to Cash. Saving
+  the expense subtracts its amount from that account. A balance can go below
+  zero; expenses are not blocked when the account does not have enough money.
+- Editing a linked expense reverses its previous deduction and applies the
+  updated amount/account. Deleting a linked expense refunds its deduction.
+- Expenses saved before account support remain unlinked and do not change a
+  balance unless they are edited and saved.
+- Accounts and balances are persisted separately from expenses. There is no
+  withdrawal feature yet.
 
 ## Other important files and folders
 
@@ -132,9 +165,10 @@ npm run preview
 
 ## How to describe the design
 
-The main `App` component owns the expense data. The form sends a typed expense
-to `App`, which updates the list for add, edit, or delete and saves the updated
-list to localStorage. Month and category selections are used to derive one
-filtered list; both the expense list and summary use that same result. This
-keeps the displayed expenses and totals consistent without a database or
-server.
+The main `App` component owns the expense and account data. The expense form
+sends a typed expense with a payment account to `App`. `App` updates the
+expense list and the related account balance together for add, edit, and
+delete, then saves them to localStorage. Month and category selections derive
+one filtered expense list; both the list and summary use that same result.
+This keeps account balances and spending totals in the browser without a
+database or server.
