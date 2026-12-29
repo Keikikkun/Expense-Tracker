@@ -250,11 +250,11 @@ function App() {
     <div className="app-shell">
       <header className="app-header">
         <div className="brand-mark" aria-hidden="true">
-          A
+          G
         </div>
         <div>
           <p className="eyebrow">PERSONAL FINANCE</p>
-          <h1>Axl Marayag</h1>
+          <h1>Gastos Nanaman Ampota</h1>
         </div>
       </header>
 
