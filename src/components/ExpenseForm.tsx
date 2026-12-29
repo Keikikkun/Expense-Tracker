@@ -48,6 +48,14 @@ export function ExpenseForm({
       date,
       accountId: selectedAccountId,
     })
+
+    if (!expenseToEdit) {
+      setDescription('')
+      setAmount('')
+      setCategory(EXPENSE_CATEGORIES[0])
+      setDate('')
+      setAccountId(CASH_ACCOUNT_ID)
+    }
   }
 
   return (
