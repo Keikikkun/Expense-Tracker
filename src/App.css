@@ -502,7 +502,7 @@
   }
 
   .expense-form input[type='date'] {
-    min-width: 0;
+    min-width: 100%;
     max-width: 100%;
   }
 
