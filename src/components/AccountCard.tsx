@@ -224,7 +224,7 @@ export function AccountCard({
               type="text"
               value={bankName}
               onChange={(event) => setBankName(event.target.value)}
-              placeholder="e.g. Savings 1"
+              placeholder="e.g. Gcash"
               maxLength={50}
               required
             />
